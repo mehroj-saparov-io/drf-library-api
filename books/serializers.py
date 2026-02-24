@@ -1,18 +1,37 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
-from .models import Book
+from .models import Book, Review
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    user = serializers.ReadOnlyField(source="user.username")
+
+    class Meta:
+        model = Review
+        fields = ["id", "user", "text", "rating", "created_at"]
 
 
 class BookSerializer(serializers.ModelSerializer):
-    owner = serializers.ReadOnlyField(source="owner.username")  # faqat o‘qish uchun
+    owner = serializers.ReadOnlyField(source="owner.username")
+    category = serializers.StringRelatedField()  # Category nomini chiqaradi
+    reviews = ReviewSerializer(many=True, read_only=True)
 
     class Meta:
         model = Book
-        fields = "__all__"
+        fields = [
+            "id",
+            "title",
+            "author",
+            "description",
+            "published_date",
+            "owner",
+            "category",
+            "reviews",
+        ]
 
 
 class UserSerializer(serializers.ModelSerializer):
-    books = serializers.PrimaryKeyRelatedField(many=True, queryset=Book.objects.all())
+    books = BookSerializer(many=True, read_only=True)  # primary key emas, full info
 
     class Meta:
         model = User
